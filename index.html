@@ -214,7 +214,6 @@ async function pasteLink() {
 }
 
 async function processVideo() {
-
     const input = document.getElementById("videoUrl");
     const button = document.getElementById("processBtn");
     const result = document.getElementById("result");
@@ -222,77 +221,112 @@ async function processVideo() {
     const url = input.value.trim();
 
     if (!url) {
-        alert("Masukkan link terlebih dahulu!");
-        return;
-    }
-
-    let parsed;
-
-    try {
-        parsed = new URL(url);
-    } catch {
-        alert("Link tidak valid!");
-        return;
-    }
-
-    const allowedHosts = [
-        "tiktok.com",
-        "www.tiktok.com",
-        "vt.tiktok.com",
-        "youtube.com",
-        "www.youtube.com",
-        "youtu.be",
-        "instagram.com",
-        "www.instagram.com"
-    ];
-
-    const hostname = parsed.hostname.toLowerCase();
-
-    const valid = allowedHosts.some(host =>
-        hostname === host || hostname.endsWith("." + host)
-    );
-
-    if (!valid) {
-        alert("Platform belum didukung!");
+        alert("Masukkan link video!");
         return;
     }
 
     button.disabled = true;
     button.innerText = "Processing...";
+
     result.style.display = "block";
 
-    document.getElementById("status").innerText =
-        "Menghubungi API...";
-
-    document.getElementById("details").innerText = "";
-
     try {
-
         const response = await fetch(
-            API_URL + encodeURIComponent(url)
+            "https://api.nexadev.my.id/api/aio?url=" +
+            encodeURIComponent(url)
         );
-
-        if (!response.ok) {
-            throw new Error("HTTP Error: " + response.status);
-        }
 
         const data = await response.json();
 
-        document.getElementById("status").innerText =
-            data.status ? "API berhasil merespons" :
-            "Konten tidak tersedia";
+        if (!data.status) {
+            throw new Error(data.msg || "Video tidak tersedia");
+        }
 
-        document.getElementById("details").innerText =
-            JSON.stringify(data, null, 2);
+        // Ambil informasi video
+        const title = data.title || "Video tanpa judul";
+        const thumbnail = data.thumbnail;
+        const downloads = data.downloads || [];
+
+        // Buat tampilan hasil
+        result.innerHTML = `
+            <h3>Video Preview</h3>
+
+            ${
+                thumbnail
+                ? `<img src="${thumbnail}"
+                    style="width:100%;border-radius:12px;
+                    margin:15px 0;"
+                    alt="Video thumbnail">`
+                : `<p>Thumbnail tidak tersedia</p>`
+            }
+
+            <h3>${title}</h3>
+
+            <p>Platform: Video Downloader</p>
+
+            <hr style="margin:15px 0;opacity:0.2">
+
+            <h3>Pilih Kualitas Video</h3>
+
+            <div id="downloadOptions"></div>
+        `;
+
+        const options = document.getElementById(
+            "downloadOptions"
+        );
+
+        if (downloads.length === 0) {
+            options.innerHTML =
+                "<p>Tidak ada pilihan download tersedia.</p>";
+        }
+
+        downloads.forEach((item) => {
+
+            const card = document.createElement("div");
+
+            card.style.cssText = `
+                background:#202437;
+                padding:15px;
+                margin-top:10px;
+                border-radius:10px;
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                gap:10px;
+            `;
+
+            const label = document.createElement("span");
+            label.textContent = item.type || "Video";
+
+            const download = document.createElement("a");
+
+            download.textContent = "Download";
+            download.href = item.url;
+            download.target = "_blank";
+            download.rel = "noopener noreferrer";
+
+            download.style.cssText = `
+                background:#7865ff;
+                color:white;
+                padding:10px 15px;
+                border-radius:7px;
+                text-decoration:none;
+                font-size:12px;
+            `;
+
+            card.appendChild(label);
+            card.appendChild(download);
+
+            options.appendChild(card);
+        });
 
     } catch (error) {
 
-        document.getElementById("status").innerText =
-            "Terjadi kesalahan";
-
-        document.getElementById("details").innerText =
-            error.message +
-            "\n\nPeriksa koneksi atau dukungan CORS API.";
+        result.innerHTML = `
+            <p style="color:#ff7777">
+                ${error.message}
+            </p>
+        `;
 
     } finally {
 
@@ -300,8 +334,6 @@ async function processVideo() {
         button.innerText = "Process Link →";
 
     }
-
 }
-
 </script></body>
   </html>
